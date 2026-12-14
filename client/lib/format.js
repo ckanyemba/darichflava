@@ -13,7 +13,14 @@ export const time = (d) => new Date(d).toLocaleTimeString('en-ZA', { timeZone: T
 export const fromJoburgInput = (value) => `${value}:00+02:00`;
 export const tomorrow = () => new Date(Date.now() + 86400000).toLocaleDateString('en-CA', { timeZone: TZ });
 
+export const REFUND = {
+  refund_due: 'Refund being arranged',
+  refund_pending: 'Refund on its way',
+  refunded: 'Refunded',
+};
+
 export const STATUS = {
+  awaiting_payment: 'Awaiting payment',
   received: 'Received',
   preparing: 'Cooking',
   ready: 'Ready to collect',

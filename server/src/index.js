@@ -3,7 +3,7 @@
 import express from 'express';
 import { createApp } from './createApp.js';
 
-for (const name of ['MONGODB_URI', 'GOOGLE_CLIENT_ID', 'JWT_SECRET']) {
+for (const name of ['MONGODB_URI', 'GOOGLE_CLIENT_ID', 'JWT_SECRET', 'SITE_URL', 'YOCO_SECRET_KEY', 'YOCO_WEBHOOK_SECRET']) {
   if (!process.env[name]) throw new Error(`Missing environment variable ${name}`);
 }
 

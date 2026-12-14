@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { CATEGORIES, MenuItem, Stop, getSettings, saveSettings } from '../models.js';
+import { CATEGORIES, DELIVERY_AREA, MenuItem, Stop, getSettings, saveSettings } from '../models.js';
 import { HttpError, objectId, text } from '../http.js';
 import { isAdmin, requireAdmin } from '../auth.js';
 
@@ -27,7 +27,7 @@ export function shopRoutes({ devLogin }) {
   const router = Router();
 
   router.get('/config', async (req, res) => {
-    res.json({ googleClientId: process.env.GOOGLE_CLIENT_ID || null, devLogin, ...(await getSettings()) });
+    res.json({ googleClientId: process.env.GOOGLE_CLIENT_ID || null, devLogin, deliveryArea: DELIVERY_AREA, ...(await getSettings()) });
   });
   router.patch('/settings', requireAdmin, async (req, res) => {
     res.json(await saveSettings(settingsInput.parse(req.body)));

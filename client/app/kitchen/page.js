@@ -3,11 +3,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { useApp } from '@/components/Providers';
 import SignIn from '@/components/SignIn';
 import { api } from '@/lib/api';
-import { day, fromJoburgInput, rand, STATUS, time, toCents } from '@/lib/format';
+import { day, fromJoburgInput, rand, REFUND, STATUS, time, toCents } from '@/lib/format';
 
 const NEXT = {
-  pickup: { received: ['preparing', 'Start cooking'], preparing: ['ready', 'Mark ready'], ready: ['completed', 'Collected and paid'] },
-  delivery: { received: ['preparing', 'Start cooking'], preparing: ['on_the_way', 'Send out'], on_the_way: ['completed', 'Delivered and paid'] },
+  pickup: { received: ['preparing', 'Start cooking'], preparing: ['ready', 'Mark ready'], ready: ['completed', 'Collected'] },
+  delivery: { received: ['preparing', 'Start cooking'], preparing: ['on_the_way', 'Send out'], on_the_way: ['completed', 'Delivered'] },
 };
 
 // Loads a list, optionally on a timer, and reloads it after every change.
@@ -44,17 +44,23 @@ function Orders() {
         {list?.map((o) => {
           const next = NEXT[o.fulfilment][o.status];
           return (
-            <li key={o.id} className={`panel ${next ? '' : 'done'}`}>
+            <li key={o.id} className={`panel ${next || o.paymentStatus === 'refund_due' ? '' : 'done'}`}>
               <div className="cardhead"><h3>{o.code}</h3><span className={`status ${o.status}`}>{STATUS[o.status]}</span></div>
               <ul className="dishes">{o.items.map((i) => <li key={i.menuItem}><strong>{i.qty} ×</strong> {i.name}</li>)}</ul>
               {o.notes && <p className="notice">{o.notes}</p>}
-              <p>{o.fulfilment === 'delivery' ? `Deliver to ${o.address}` : 'Pick up'}<br />
+              <p>{o.fulfilment === 'delivery' ? `Deliver to ${o.address}, ${o.deliveryArea ?? ''}` : 'Pick up'}<br />
                 {o.customerName}, <a href={`tel:${o.phone}`}>{o.phone}</a><br />{day(o.createdAt)}, {time(o.createdAt)}</p>
-              <strong>{rand(o.totalCents)}</strong>
+              <strong>{rand(o.totalCents)}{o.paymentStatus === 'paid' && ' paid'}</strong>
+              {o.paymentStatus === 'refund_due' ? (
+                <div className="row">
+                  <span>Refund not done yet</span>
+                  <button onClick={() => change(`/orders/${o.id}/refund`, { method: 'POST' })}>Refund now</button>
+                </div>
+              ) : REFUND[o.paymentStatus] && <p>{REFUND[o.paymentStatus]}</p>}
               {next && (
                 <div className="row">
                   <button onClick={() => move(o, next[0])}>{next[1]}</button>
-                  <button className="quiet" onClick={() => confirm(`Cancel order ${o.code}?`) && move(o, 'cancelled')}>Cancel</button>
+                  <button className="quiet" onClick={() => confirm(`Cancel order ${o.code} and refund ${rand(o.totalCents)}?`) && move(o, 'cancelled')}>Cancel</button>
                 </div>
               )}
             </li>
