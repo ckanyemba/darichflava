@@ -9,7 +9,7 @@ export default function Home() {
       <section className="hero">
         <div className="herotext">
           <h1>We cook where the functions are</h1>
-          <p>Order for pickup or delivery in Johannesburg, or bring the whole truck to your event.</p>
+          <p>Order for pickup, get delivery in the Joburg CBD, or bring the whole truck to your event.</p>
           <div className="row">
             <a className="button" href="#menu">Order food</a>
             <Link className="button quiet" href="/events">Book the truck</Link>

@@ -4,12 +4,12 @@ import Link from 'next/link';
 import { useApp } from '@/components/Providers';
 import SignIn from '@/components/SignIn';
 import { api } from '@/lib/api';
-import { day, rand, STATUS, time } from '@/lib/format';
+import { day, rand, REFUND, STATUS, time } from '@/lib/format';
 
 export default function Orders() {
-  const { user } = useApp();
+  const { user, clearCart } = useApp();
   const [data, setData] = useState(null);
-  const [placed, setPlaced] = useState(false);
+  const [placed, setPlaced] = useState(null);
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
@@ -20,7 +20,14 @@ export default function Orders() {
     } catch (e) { setError(e.message); }
   }, []);
 
-  useEffect(() => { setPlaced(new URLSearchParams(location.search).has('placed')); }, []);
+  useEffect(() => { setPlaced(new URLSearchParams(location.search).get('placed')); }, []);
+  const placedOrder = data?.orders.find((o) => o.id === placed);
+  const paid = placedOrder?.paymentStatus === 'paid';
+  useEffect(() => {
+    if (!paid) return;
+    clearCart();
+    window.history.replaceState(null, '', '/orders'); // so a later refresh cannot empty a new cart
+  }, [paid, clearCart]);
   useEffect(() => {
     if (!user) { setData(null); return; }
     load();
@@ -38,7 +45,11 @@ export default function Orders() {
   return (
     <div className="band">
       <h1>My orders</h1>
-      {placed && <p className="notice" role="status">Sent to the kitchen. This page updates as your order moves along.</p>}
+      {placedOrder && (paid || placedOrder.status === 'awaiting_payment') && (
+        <p className="notice" role="status">{paid
+          ? 'Payment received, and your order is with the kitchen. This page updates as it moves along.'
+          : 'Waiting for Yoco to confirm your payment. This page checks again every few seconds.'}</p>
+      )}
       {error && <p className="error" role="alert">{error}</p>}
       {!data ? <p>Loading…</p> : (
         <>
@@ -48,9 +59,13 @@ export default function Orders() {
               <li key={o.id} className="panel">
                 <div className="cardhead"><h3>{o.code}</h3><span className={`status ${o.status}`}>{STATUS[o.status]}</span></div>
                 <p>{o.items.map((i) => `${i.qty} × ${i.name}`).join(', ')}</p>
-                <p>{o.fulfilment === 'delivery' ? `Delivery to ${o.address}` : 'Pick up'}. {day(o.createdAt)}, {time(o.createdAt)}</p>
+                <p>{o.fulfilment === 'delivery' ? `Delivery to ${o.address}, ${o.deliveryArea ?? ''}` : 'Pick up'}. {day(o.createdAt)}, {time(o.createdAt)}</p>
                 <div className="cardhead"><strong>{rand(o.totalCents)}</strong>
-                  {o.status === 'received' && <button className="quiet" onClick={() => cancel(o.id)}>Cancel order</button>}</div>
+                  <div className="row">
+                    {o.status === 'awaiting_payment' && o.payUrl && <a className="button" href={o.payUrl}>Pay now</a>}
+                    {['awaiting_payment', 'received'].includes(o.status) && <button className="quiet" onClick={() => cancel(o.id)}>Cancel order</button>}
+                    {REFUND[o.paymentStatus] && <span>{REFUND[o.paymentStatus]}</span>}
+                  </div></div>
               </li>
             ))}
           </ul>

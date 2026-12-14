@@ -8,7 +8,7 @@ const body = Figtree({ subsets: ['latin'], variable: '--body' });
 
 export const metadata = {
   title: { default: 'da rich flava | Johannesburg food truck', template: '%s | da rich flava' },
-  description: 'Order food online for pickup or delivery, find the truck, or book da rich flava for your function in Johannesburg.',
+  description: 'Order food online for pickup or Johannesburg CBD delivery, find the truck, or book da rich flava for your function in Johannesburg.',
 };
 
 export default function RootLayout({ children }) {

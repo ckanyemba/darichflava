@@ -1,7 +1,6 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useApp } from '@/components/Providers';
 import { Qty } from '@/components/Menu';
 import SignIn from '@/components/SignIn';
@@ -10,12 +9,21 @@ import { api } from '@/lib/api';
 import { day, rand, time } from '@/lib/format';
 
 export default function Checkout() {
-  const { user, lines, subtotal, config, menu, clearCart, refreshMenu, error: loadError } = useApp();
-  const router = useRouter();
+  const { user, lines, subtotal, config, menu, refreshMenu, error: loadError } = useApp();
   const stop = useStops()?.[0];
   const [fulfilment, setFulfilment] = useState('pickup');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    const result = new URLSearchParams(location.search).get('payment');
+    if (result === 'cancelled') setError('Payment cancelled. Your cart is still here.');
+    if (result === 'failed') setError('The payment did not go through. Please try again.');
+    // Coming back with the browser's Back button can restore the page mid-submit.
+    const restore = (e) => e.persisted && setBusy(false);
+    window.addEventListener('pageshow', restore);
+    return () => window.removeEventListener('pageshow', restore);
+  }, []);
 
   if (loadError) return <div className="band"><p className="error" role="alert">{loadError}</p></div>;
   if (!menu || !config || user === undefined) return <div className="band"><p>Loading your order…</p></div>;
@@ -31,12 +39,11 @@ export default function Checkout() {
     setBusy(true);
     setError('');
     try {
-      await api('/orders', {
+      const order = await api('/orders', {
         method: 'POST',
         body: { ...form, fulfilment, items: lines.map((l) => ({ menuItem: l.id, qty: l.qty })) },
       });
-      clearCart();
-      router.push('/orders?placed=1');
+      window.location.assign(order.payUrl); // the cart is cleared once payment is confirmed
     } catch (err) {
       setError(err.message);
       setBusy(false);
@@ -58,7 +65,7 @@ export default function Checkout() {
           {fee > 0 && <><dt>Delivery</dt><dd>{rand(fee)}</dd></>}
           <dt className="big">Total</dt><dd className="big">{rand(subtotal + fee)}</dd>
         </dl>
-        <p>You pay when you get your food.</p>
+        <p>You pay by card on Yoco's secure page. We start cooking once it is paid.</p>
       </section>
       {!user ? <SignIn reason="We use your Google account so you can follow your order. Your cart is saved." /> : (
         <form className="panel" onSubmit={submit}>
@@ -73,14 +80,18 @@ export default function Checkout() {
               ? `Next stop: ${stop.location}, ${day(stop.startsAt)}, ${time(stop.startsAt)} to ${time(stop.endsAt)}.`
               : 'No stop is announced yet. We will phone you with the pickup spot.'}</p>
           ) : (
-            <label>Delivery address<textarea name="address" rows="2" required maxLength="300" autoComplete="street-address" /></label>
+            <>
+              <p className="notice">We only deliver in the {config.deliveryArea}. Anywhere else, please choose pick up.</p>
+              <label>Street address<textarea name="address" rows="2" required maxLength="300" autoComplete="street-address" placeholder="Building, street and number" /></label>
+              <label className="check"><input type="checkbox" name="deliveryArea" value={config.deliveryArea} required />This address is in the {config.deliveryArea}</label>
+            </>
           )}
           <label>Name<input name="customerName" required maxLength="80" defaultValue={user.name} autoComplete="name" /></label>
           <label>Phone<input name="phone" type="tel" required placeholder="082 123 4567" autoComplete="tel" /></label>
           <label>Notes (optional)<textarea name="notes" rows="2" maxLength="500" placeholder="Allergies, extra sauce, gate code" /></label>
           {error && <p className="error" role="alert">{error}</p>}
           <button disabled={busy || !config.acceptingOrders}>
-            {!config.acceptingOrders ? 'Kitchen is closed' : busy ? 'Sending…' : `Place order, ${rand(subtotal + fee)}`}
+            {!config.acceptingOrders ? 'Kitchen is closed' : busy ? 'Opening payment…' : `Pay ${rand(subtotal + fee)}`}
           </button>
         </form>
       )}

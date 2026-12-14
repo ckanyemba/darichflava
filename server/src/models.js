@@ -43,12 +43,15 @@ export const Stop = model('Stop', new Schema({
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const orderCode = () => Array.from({ length: 6 }, () => CODE_CHARS[randomInt(CODE_CHARS.length)]).join('');
 
+// The only place we deliver to.
+export const DELIVERY_AREA = 'Johannesburg CBD';
+
 // The status each order moves to next.
 export const NEXT_STATUS = {
   pickup: { received: 'preparing', preparing: 'ready', ready: 'completed' },
   delivery: { received: 'preparing', preparing: 'on_the_way', on_the_way: 'completed' },
 };
-export const ORDER_STATUSES = ['received', 'preparing', 'ready', 'on_the_way', 'completed', 'cancelled'];
+export const ORDER_STATUSES = ['awaiting_payment', 'received', 'preparing', 'ready', 'on_the_way', 'completed', 'cancelled'];
 
 export const Order = model('Order', new Schema({
   code: { type: String, default: orderCode, unique: true },
@@ -63,11 +66,21 @@ export const Order = model('Order', new Schema({
   }, { _id: false })],
   fulfilment: { type: String, enum: ['pickup', 'delivery'], required: true },
   address: String,
+  deliveryArea: String,
   notes: String,
   subtotalCents: Number,
   deliveryFeeCents: Number,
   totalCents: Number,
-  status: { type: String, enum: ORDER_STATUSES, default: 'received', index: true },
+  status: { type: String, enum: ORDER_STATUSES, default: 'awaiting_payment', index: true },
+  paymentStatus: {
+    type: String,
+    enum: ['pending', 'paid', 'unpaid', 'refund_due', 'refund_pending', 'refunded'],
+    default: 'pending',
+  },
+  checkoutId: { type: String, index: true },
+  payUrl: String,
+  paidAt: Date,
+  refundAttempt: { type: Number, default: 0 },
 }, opts));
 
 export const BOOKING_STATUSES = ['new', 'quoted', 'confirmed', 'declined'];
